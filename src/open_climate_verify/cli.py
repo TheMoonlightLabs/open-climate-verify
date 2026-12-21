@@ -11,7 +11,7 @@ from .sources import (
     fetch_owid_co2_per_capita,
     fetch_world_bank_indicator,
 )
-from .verify import cross_verify_series
+from .verify import compute_temp_anomaly, cross_verify_series
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,6 +33,18 @@ def main(argv: list[str] | None = None) -> int:
     temp.add_argument("--lon", type=float, default=-74.0060)
     temp.add_argument("--start-year", type=int, default=2018)
     temp.add_argument("--end-year", type=int, default=2022)
+
+    anom = sub.add_parser(
+        "temp-anomaly",
+        help="Compute annual temperature anomaly vs a baseline window from Open-Meteo",
+    )
+    anom.add_argument("--lat", type=float, default=40.7128)
+    anom.add_argument("--lon", type=float, default=-74.0060)
+    anom.add_argument("--start-year", type=int, default=1991)
+    anom.add_argument("--end-year", type=int, default=2023)
+    anom.add_argument("--baseline-start", type=int, default=1991)
+    anom.add_argument("--baseline-end", type=int, default=2020)
+    anom.add_argument("--out", help="Optional JSON output file path")
 
     args = parser.parse_args(argv)
 
@@ -73,6 +85,27 @@ def main(argv: list[str] | None = None) -> int:
             end_year=args.end_year,
         )
         print(json.dumps({"annual_temp_c": vals, "provenance": prov.to_dict()}, indent=2))
+        return 0
+
+    if args.command == "temp-anomaly":
+        vals, prov = fetch_open_meteo_annual_temp(
+            latitude=args.lat,
+            longitude=args.lon,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        report = compute_temp_anomaly(
+            vals,
+            baseline_start=args.baseline_start,
+            baseline_end=args.baseline_end,
+            provenance=[prov],
+        )
+        output = json.dumps(report, indent=2)
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as f:
+                f.write(output + "\n")
+        else:
+            print(output)
         return 0
 
     return 1
