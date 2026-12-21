@@ -1,0 +1,69 @@
+{
+  "metric": "co2_per_capita",
+  "entity": "USA",
+  "source_a": "world_bank",
+  "source_b": "owid",
+  "tolerance_pct": 5.0,
+  "overlap_years": 5,
+  "max_rel_diff_pct": 2.9797,
+  "mean_rel_diff_pct": 2.7769,
+  "passed": true,
+  "comparisons": [
+    {
+      "year": 2018,
+      "source_a_value": 15.579646,
+      "source_b_value": 15.992,
+      "abs_diff": 0.412354,
+      "rel_diff_pct": 2.5785,
+      "within_tolerance": true
+    },
+    {
+      "year": 2019,
+      "source_a_value": 15.043966,
+      "source_b_value": 15.506,
+      "abs_diff": 0.462034,
+      "rel_diff_pct": 2.9797,
+      "within_tolerance": true
+    },
+    {
+      "year": 2020,
+      "source_a_value": 13.471567,
+      "source_b_value": 13.828,
+      "abs_diff": 0.356433,
+      "rel_diff_pct": 2.5776,
+      "within_tolerance": true
+    },
+    {
+      "year": 2021,
+      "source_a_value": 14.316098,
+      "source_b_value": 14.752,
+      "abs_diff": 0.435902,
+      "rel_diff_pct": 2.9549,
+      "within_tolerance": true
+    },
+    {
+      "year": 2022,
+      "source_a_value": 14.418622,
+      "source_b_value": 14.833,
+      "abs_diff": 0.414378,
+      "rel_diff_pct": 2.7936,
+      "within_tolerance": true
+    }
+  ],
+  "provenance": [
+    {
+      "source": "world_bank",
+      "url": "https://api.worldbank.org/v2/country/USA/indicator/EN.GHG.CO2.PC.CE.AR5?date=2018:2022&format=json&per_page=100",
+      "fetched_at": "2026-12-21T21:04:38.590952+00:00",
+      "sha256": "a911d6dfd937e79a2b9ee74596df7917330a6c3e94967c18ee9616b2b0be4cc0",
+      "record_count": 5
+    },
+    {
+      "source": "owid",
+      "url": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+      "fetched_at": "2026-12-21T21:04:43.385190+00:00",
+      "sha256": "300fb68fe6b0d514ed7f5cf773df77d7e24a495438d84b76e2f39eba1584a0f7",
+      "record_count": 5
+    }
+  ]
+}
