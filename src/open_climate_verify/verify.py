@@ -98,3 +98,37 @@ def cross_verify_series(
         comparisons=comparisons,
         provenance=provenance or [],
     )
+
+
+def compute_temp_anomaly(
+    annual_temps: dict[int, float],
+    baseline_start: int,
+    baseline_end: int,
+    provenance: list[ProvenanceRecord] | None = None,
+) -> dict[str, Any]:
+    """Compute annual temperature anomalies (C) relative to a baseline window."""
+    baseline_vals = [
+        temp for yr, temp in annual_temps.items() if baseline_start <= yr <= baseline_end
+    ]
+    if not baseline_vals:
+        raise ValueError(
+            f"No temperature records found in baseline window {baseline_start}-{baseline_end}"
+        )
+
+    baseline_mean = sum(baseline_vals) / len(baseline_vals)
+    anomalies = {
+        yr: round(temp - baseline_mean, 4)
+        for yr, temp in sorted(annual_temps.items())
+    }
+    max_yr = max(anomalies, key=lambda y: anomalies[y])
+
+    return {
+        "baseline_start": baseline_start,
+        "baseline_end": baseline_end,
+        "baseline_years_count": len(baseline_vals),
+        "baseline_mean_c": round(baseline_mean, 4),
+        "max_anomaly_year": max_yr,
+        "max_anomaly_c": anomalies[max_yr],
+        "annual_anomalies_c": anomalies,
+        "provenance": [p.to_dict() for p in (provenance or [])],
+    }
