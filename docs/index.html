@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>open-climate-verify — Public Climate Data Provenance</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #4ade80; --warn: #fbbf24; --border: #334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 2rem 1rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+    h1 { margin: 0 0 0.5rem; font-size: 1.75rem; color: var(--accent); }
+    p.sub { margin: 0; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+    .card h3 { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .card .val { font-size: 1.5rem; font-weight: 700; }
+    .controls { margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    button { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 0.4rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+    button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: #0f172a80; color: var(--muted); font-weight: 600; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge.ok { background: #14532d; color: var(--ok); }
+    .badge.warn { background: #78350f; color: var(--warn); }
+    .prov { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; color: var(--muted); word-break: break-all; background: var(--card); padding: 1rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 2rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>open-climate-verify</h1>
+      <p class="sub">Reproducible cross-source verification of public climate &amp; emissions datasets with SHA-256 provenance. <a href="https://github.com/TheMoonlightLabs/open-climate-verify" target="_blank">GitHub Repo &rarr;</a></p>
+    </header>
+
+    <div class="grid" id="summary-cards">
+      <div class="card"><h3>CO2 Countries Verified</h3><div class="val">USA, DEU, GBR</div></div>
+      <div class="card"><h3>Sources Cross-Checked</h3><div class="val">World Bank vs OWID</div></div>
+      <div class="card"><h3>NYC Max Anomaly (2023)</h3><div class="val" id="nyc-max">+0.6762 &deg;C</div></div>
+    </div>
+
+    <h2>1. CO2 Per-Capita Cross-Verification (2018&ndash;2022)</h2>
+    <div class="controls" id="country-tabs">
+      <button class="active" data-iso="USA">USA</button>
+      <button data-iso="DEU">DEU</button>
+      <button data-iso="GBR">GBR</button>
+    </div>
+    <table id="co2-table">
+      <thead>
+        <tr><th>Year</th><th>World Bank (t/cap)</th><th>OWID (t/cap)</th><th>Diff (%)</th><th>Status</th></tr>
+      </thead>
+      <tbody><tr><td colspan="5">Loading...</td></tr></tbody>
+    </table>
+    <div class="prov" id="co2-prov">Loading provenance...</div>
+
+    <h2>2. Open-Meteo Temperature Anomaly (NYC, 2015&ndash;2023)</h2>
+    <table id="temp-table">
+      <thead>
+        <tr><th>Year</th><th>Annual Mean (&deg;C)</th><th>Baseline Mean (&deg;C)</th><th>Anomaly (&deg;C)</th></tr>
+      </thead>
+      <tbody><tr><td colspan="4">Loading...</td></tr></tbody>
+    </table>
+    <div class="prov" id="temp-prov">Loading provenance...</div>
+  </div>
+
+  <script>
+    const BASE = "https://raw.githubusercontent.com/TheMoonlightLabs/open-climate-verify/master/data";
+    const co2Cache = {};
+
+    async function loadCO2(iso) {
+      if (!co2Cache[iso]) {
+        const res = await fetch(`${BASE}/co2_${iso}_2018_2022.json`);
+        co2Cache[iso] = await res.json();
+      }
+      const data = co2Cache[iso];
+      const tbody = document.querySelector("#co2-table tbody");
+      tbody.innerHTML = data.records.map(r => {
+        const ok = r.within_tolerance;
+        return `<tr>
+          <td>${r.year}</td>
+          <td>${r.source_a_value.toFixed(3)}</td>
+          <td>${r.source_b_value.toFixed(3)}</td>
+          <td>${r.pct_diff.toFixed(2)}%</td>
+          <td><span class="badge ${ok ? 'ok' : 'warn'}">${ok ? 'PASS' : 'DIVERGENCE'}</span></td>
+        </tr>`;
+      }).join("");
+      document.getElementById("co2-prov").innerHTML =
+        `<strong>Provenance (${iso}):</strong> Indicator <code>EN.GHG.CO2.PC.CE.AR5</code> vs OWID CO2 | Max Diff: <strong>${data.max_pct_diff.toFixed(2)}%</strong> | SHA-256: <code>${data.provenance_sha256}</code>`;
+    }
+
+    async function loadTemp() {
+      const res = await fetch(`${BASE}/nyc_temp_anomaly_2015_2023.json`);
+      const data = res.json();
+      const d = await data;
+      const tbody = document.querySelector("#temp-table tbody");
+      tbody.innerHTML = d.records.map(r => `<tr>
+        <td>${r.year}</td>
+        <td>${r.annual_mean_c.toFixed(4)}</td>
+        <td>${d.baseline_mean_c.toFixed(4)}</td>
+        <td>${r.anomaly_c >= 0 ? '+' : ''}${r.anomaly_c.toFixed(4)}</td>
+      </tr>`).join("");
+      document.getElementById("temp-prov").innerHTML =
+        `<strong>Provenance (NYC 40.71, -74.01):</strong> Open-Meteo Archive API | Baseline (2015&ndash;2019): <strong>${d.baseline_mean_c.toFixed(4)} &deg;C</strong> | SHA-256: <code>${d.provenance_sha256}</code>`;
+    }
+
+    document.querySelectorAll("#country-tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#country-tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadCO2(btn.dataset.iso);
+      });
+    });
+
+    loadCO2("USA");
+    loadTemp();
+  </script>
+</body>
+</html>
