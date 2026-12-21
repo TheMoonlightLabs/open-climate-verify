@@ -1,0 +1,69 @@
+{
+  "metric": "co2_per_capita",
+  "entity": "JPN",
+  "source_a": "world_bank",
+  "source_b": "owid",
+  "tolerance_pct": 5.0,
+  "overlap_years": 5,
+  "max_rel_diff_pct": 2.3673,
+  "mean_rel_diff_pct": 2.2367,
+  "passed": true,
+  "comparisons": [
+    {
+      "year": 2018,
+      "source_a_value": 9.172136,
+      "source_b_value": 8.955,
+      "abs_diff": 0.217136,
+      "rel_diff_pct": 2.3673,
+      "within_tolerance": true
+    },
+    {
+      "year": 2019,
+      "source_a_value": 8.874567,
+      "source_b_value": 8.68,
+      "abs_diff": 0.194567,
+      "rel_diff_pct": 2.1924,
+      "within_tolerance": true
+    },
+    {
+      "year": 2020,
+      "source_a_value": 8.397105,
+      "source_b_value": 8.199,
+      "abs_diff": 0.198105,
+      "rel_diff_pct": 2.3592,
+      "within_tolerance": true
+    },
+    {
+      "year": 2021,
+      "source_a_value": 8.594783,
+      "source_b_value": 8.407,
+      "abs_diff": 0.187783,
+      "rel_diff_pct": 2.1848,
+      "within_tolerance": true
+    },
+    {
+      "year": 2022,
+      "source_a_value": 8.395631,
+      "source_b_value": 8.221,
+      "abs_diff": 0.174631,
+      "rel_diff_pct": 2.08,
+      "within_tolerance": true
+    }
+  ],
+  "provenance": [
+    {
+      "source": "world_bank",
+      "url": "https://api.worldbank.org/v2/country/JPN/indicator/EN.GHG.CO2.PC.CE.AR5?date=2018:2022&format=json&per_page=100",
+      "fetched_at": "2026-12-21T21:13:38.403409+00:00",
+      "sha256": "ab09ee6eccb4b139258f5582e33e4c567031cf511839429fc6371c260c6274a8",
+      "record_count": 5
+    },
+    {
+      "source": "owid",
+      "url": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+      "fetched_at": "2026-12-21T21:13:43.981977+00:00",
+      "sha256": "300fb68fe6b0d514ed7f5cf773df77d7e24a495438d84b76e2f39eba1584a0f7",
+      "record_count": 5
+    }
+  ]
+}
