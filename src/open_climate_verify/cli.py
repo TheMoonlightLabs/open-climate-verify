@@ -10,6 +10,7 @@ from .sources import (
     fetch_open_meteo_annual_temp,
     fetch_owid_co2_per_capita,
     fetch_owid_energy_per_capita,
+    fetch_owid_electricity_access,
     fetch_owid_renewables_share,
     fetch_world_bank_indicator,
 )
@@ -49,6 +50,16 @@ def main(argv: list[str] | None = None) -> int:
     eng.add_argument("--end-year", type=int, default=2022)
     eng.add_argument("--tolerance-pct", type=float, default=5.0)
     eng.add_argument("--out", help="Optional JSON output file path")
+
+    elec = sub.add_parser(
+        "verify-electricity-access",
+        help="Cross-verify electricity access (%%) between World Bank and OWID",
+    )
+    elec.add_argument("--country", default="IND", help="ISO3 country code (default: IND)")
+    elec.add_argument("--start-year", type=int, default=2018)
+    elec.add_argument("--end-year", type=int, default=2022)
+    elec.add_argument("--tolerance", type=float, default=2.0, help="Max relative diff %% (default: 2.0)")
+    elec.add_argument("--out", default=None, help="Optional output JSON file path")
 
     temp = sub.add_parser("fetch-temp", help="Fetch annual mean temperature from Open-Meteo")
     temp.add_argument("--lat", type=float, default=40.7128)
@@ -190,13 +201,43 @@ def main(argv: list[str] | None = None) -> int:
             baseline_end=args.baseline_end,
             provenance=[prov],
         )
-        output = json.dumps(report, indent=2)
+        output = json.dumps(report.to_dict(), indent=2)
         if args.out:
             with open(args.out, "w", encoding="utf-8") as f:
                 f.write(output + "\n")
         else:
             print(output)
         return 0
+
+    if args.command == "verify-electricity-access":
+        wb_vals, wb_prov = fetch_world_bank_indicator(
+            country_iso3=args.country,
+            indicator="EG.ELC.ACCS.ZS",
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        owid_vals, owid_prov = fetch_owid_electricity_access(
+            country_iso3=args.country,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        report = cross_verify_series(
+            wb_vals,
+            owid_vals,
+            source_a_name="world_bank",
+            source_b_name="owid",
+            metric="electricity_access_pct",
+            entity=args.country,
+            tolerance_pct=args.tolerance,
+            provenance=[wb_prov, owid_prov],
+        )
+        output = json.dumps(report.to_dict(), indent=2)
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as f:
+                f.write(output + "\n")
+        else:
+            print(output)
+        return 0 if report.passed else 2
 
     return 1
 
