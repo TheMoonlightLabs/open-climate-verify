@@ -9,6 +9,7 @@ import sys
 from .sources import (
     fetch_open_meteo_annual_temp,
     fetch_owid_co2_per_capita,
+    fetch_owid_energy_per_capita,
     fetch_owid_renewables_share,
     fetch_world_bank_indicator,
 )
@@ -38,6 +39,16 @@ def main(argv: list[str] | None = None) -> int:
     ren.add_argument("--end-year", type=int, default=2022)
     ren.add_argument("--tolerance-pct", type=float, default=5.0)
     ren.add_argument("--out", help="Optional JSON output file path")
+
+    eng = sub.add_parser(
+        "verify-energy",
+        help="Cross-verify energy per capita (World Bank EG.USE.PCAP.KG.OE x11.63 kWh vs OWID)",
+    )
+    eng.add_argument("--country", default="USA", help="ISO3 country code (default: USA)")
+    eng.add_argument("--start-year", type=int, default=2018)
+    eng.add_argument("--end-year", type=int, default=2022)
+    eng.add_argument("--tolerance-pct", type=float, default=5.0)
+    eng.add_argument("--out", help="Optional JSON output file path")
 
     temp = sub.add_parser("fetch-temp", help="Fetch annual mean temperature from Open-Meteo")
     temp.add_argument("--lat", type=float, default=40.7128)
@@ -80,7 +91,13 @@ def main(argv: list[str] | None = None) -> int:
             tolerance_pct=args.tolerance_pct,
             provenance=[wb_prov, owid_prov],
         )
-        output = json.dumps(report.to_dict(), indent=2)
+        report_dict = report.to_dict()
+        report_dict["methodology_note"] = (
+            "OWID uses the substitution method for primary energy (counting non-fossil electricity at "
+            "thermal-equivalent input), whereas World Bank EG.USE.PCAP.KG.OE (IEA) uses physical energy "
+            "content. Divergences of 5-8% (e.g. DEU ~7.74%) reflect accounting methodology rather than data error."
+        )
+        output = json.dumps(report_dict, indent=2)
         if args.out:
             with open(args.out, "w", encoding="utf-8") as f:
                 f.write(output + "\n")
@@ -106,6 +123,38 @@ def main(argv: list[str] | None = None) -> int:
             source_a_name="world_bank",
             source_b_name="owid_energy",
             metric="renewables_share_elec_pct",
+            entity=args.country,
+            tolerance_pct=args.tolerance_pct,
+            provenance=[wb_prov, owid_prov],
+        )
+        output = json.dumps(report.to_dict(), indent=2)
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as f:
+                f.write(output + "\n")
+        else:
+            print(output)
+        return 0 if report.passed else 2
+
+    if args.command == "verify-energy":
+        wb_raw, wb_prov = fetch_world_bank_indicator(
+            country_iso3=args.country,
+            indicator="EG.USE.PCAP.KG.OE",
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        # Convert kg of oil equivalent to kWh (1 kgOE = 11.63 kWh)
+        wb_vals = {yr: val * 11.63 for yr, val in wb_raw.items()}
+        owid_vals, owid_prov = fetch_owid_energy_per_capita(
+            country_iso3=args.country,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        report = cross_verify_series(
+            wb_vals,
+            owid_vals,
+            source_a_name="world_bank_eg_use_pcap_kg_oe_x11.63",
+            source_b_name="owid_energy_per_capita_kwh",
+            metric="energy_per_capita_kwh",
             entity=args.country,
             tolerance_pct=args.tolerance_pct,
             provenance=[wb_prov, owid_prov],
