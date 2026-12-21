@@ -3,7 +3,7 @@
 import unittest
 
 from open_climate_verify.sources import ProvenanceRecord, sha256_bytes
-from open_climate_verify.verify import cross_verify_series
+from open_climate_verify.verify import compute_temp_anomaly, cross_verify_series
 
 
 class TestOpenClimateVerify(unittest.TestCase):
@@ -39,6 +39,18 @@ class TestOpenClimateVerify(unittest.TestCase):
     def test_cross_verify_no_overlap_raises(self):
         with self.assertRaisesRegex(ValueError, "No overlapping years"):
             cross_verify_series({2020: 1.0}, {2021: 1.0}, "a", "b", "m", "USA")
+
+    def test_compute_temp_anomaly_valid(self):
+        temps = {2018: 10.0, 2019: 11.0, 2020: 12.0, 2021: 13.0}
+        res = compute_temp_anomaly(temps, baseline_start=2018, baseline_end=2020)
+        self.assertEqual(res["baseline_mean_c"], 11.0)
+        self.assertEqual(res["max_anomaly_year"], 2021)
+        self.assertEqual(res["max_anomaly_c"], 2.0)
+        self.assertEqual(res["annual_anomalies_c"][2018], -1.0)
+
+    def test_compute_temp_anomaly_missing_baseline_raises(self):
+        with self.assertRaisesRegex(ValueError, "No temperature records"):
+            compute_temp_anomaly({2021: 13.0}, baseline_start=2010, baseline_end=2015)
 
 
 if __name__ == "__main__":
