@@ -1,0 +1,82 @@
+"""Command-line interface for open-climate-verify."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from .sources import (
+    fetch_open_meteo_annual_temp,
+    fetch_owid_co2_per_capita,
+    fetch_world_bank_indicator,
+)
+from .verify import cross_verify_series
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="open-climate-verify",
+        description="Cross-verify public climate & energy datasets with SHA-256 provenance.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    co2 = sub.add_parser("verify-co2", help="Cross-verify CO2 per capita (World Bank vs OWID)")
+    co2.add_argument("--country", default="USA", help="ISO3 country code (default: USA)")
+    co2.add_argument("--start-year", type=int, default=2015)
+    co2.add_argument("--end-year", type=int, default=2022)
+    co2.add_argument("--tolerance-pct", type=float, default=5.0)
+    co2.add_argument("--out", help="Optional JSON output file path")
+
+    temp = sub.add_parser("fetch-temp", help="Fetch annual mean temperature from Open-Meteo")
+    temp.add_argument("--lat", type=float, default=40.7128)
+    temp.add_argument("--lon", type=float, default=-74.0060)
+    temp.add_argument("--start-year", type=int, default=2018)
+    temp.add_argument("--end-year", type=int, default=2022)
+
+    args = parser.parse_args(argv)
+
+    if args.command == "verify-co2":
+        wb_vals, wb_prov = fetch_world_bank_indicator(
+            country_iso3=args.country,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        owid_vals, owid_prov = fetch_owid_co2_per_capita(
+            country_iso3=args.country,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        report = cross_verify_series(
+            wb_vals,
+            owid_vals,
+            source_a_name="world_bank",
+            source_b_name="owid",
+            metric="co2_per_capita",
+            entity=args.country,
+            tolerance_pct=args.tolerance_pct,
+            provenance=[wb_prov, owid_prov],
+        )
+        output = json.dumps(report.to_dict(), indent=2)
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as f:
+                f.write(output + "\n")
+        else:
+            print(output)
+        return 0 if report.passed else 2
+
+    if args.command == "fetch-temp":
+        vals, prov = fetch_open_meteo_annual_temp(
+            latitude=args.lat,
+            longitude=args.lon,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        print(json.dumps({"annual_temp_c": vals, "provenance": prov.to_dict()}, indent=2))
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
