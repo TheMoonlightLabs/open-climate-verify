@@ -40,7 +40,7 @@
 
     <div class="grid" id="summary-cards">
       <div class="card"><h3>CO2 Countries Verified</h3><div class="val">USA, DEU, GBR, JPN</div></div>
-      <div class="card"><h3>Renewables Verified</h3><div class="val">DEU, USA (WB vs OWID)</div></div>
+      <div class="card"><h3>Renewables Verified</h3><div class="val">DEU, USA, GBR (WB vs OWID)</div></div>
       <div class="card"><h3>NYC Max Anomaly (2023)</h3><div class="val" id="nyc-max">+0.6762 &deg;C</div></div>
     </div>
 
@@ -72,10 +72,11 @@
     </table>
     <div class="prov" id="temp-prov">Loading provenance...</div>
 
-    <h2>3. Renewable Electricity Share Cross-Verification (2018&ndash;2021)</h2>
+    <h2>3. Renewable Electricity Share Cross-Verification (2018&ndash;2022)</h2>
     <div class="controls" id="ren-tabs">
       <button class="active" data-iso="DEU">DEU</button>
       <button data-iso="USA">USA</button>
+      <button data-iso="GBR">GBR</button>
     </div>
     <table id="ren-table">
       <thead>
@@ -103,7 +104,8 @@
 
     const REN_FILES = {
       DEU: "deu_renewables_2018_2022.json",
-      USA: "usa_renewables_2018_2022.json"
+      USA: "usa_renewables_2018_2022.json",
+      GBR: "gbr_renewables_2018_2022.json"
     };
 
     async function loadCO2(iso) {
