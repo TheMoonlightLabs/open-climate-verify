@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-climate-verify"
+version = "0.1.0"
+description = "Reproducible CLI & dataset cross-verifier for public climate, energy, and emissions data"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+open-climate-verify = "open_climate_verify.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
