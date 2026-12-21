@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>open-climate-verify — Public Climate Data Provenance</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #4ade80; --warn: #fbbf24; --border: #334155; }
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #4ade80; --warn: #fbbf24; --err: #f87171; --border: #334155; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 2rem 1rem; }
     .container { max-width: 960px; margin: 0 auto; }
@@ -25,6 +25,7 @@
     .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
     .badge.ok { background: #14532d; color: var(--ok); }
     .badge.warn { background: #78350f; color: var(--warn); }
+    .err-msg { color: var(--err); }
     .prov { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; color: var(--muted); word-break: break-all; background: var(--card); padding: 1rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 2rem; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
@@ -39,7 +40,7 @@
 
     <div class="grid" id="summary-cards">
       <div class="card"><h3>CO2 Countries Verified</h3><div class="val">USA, DEU, GBR, JPN</div></div>
-      <div class="card"><h3>Sources Cross-Checked</h3><div class="val">World Bank vs OWID</div></div>
+      <div class="card"><h3>Renewables Verified</h3><div class="val">DEU, USA (WB vs OWID)</div></div>
       <div class="card"><h3>NYC Max Anomaly (2023)</h3><div class="val" id="nyc-max">+0.6762 &deg;C</div></div>
     </div>
 
@@ -59,58 +60,125 @@
     <div class="prov" id="co2-prov">Loading provenance...</div>
 
     <h2>2. Open-Meteo Temperature Anomaly (2015&ndash;2023)</h2>
-    <div class="tabs" id="city-tabs">
-      <button class="active" data-city="nyc">New York (NYC)</button>
-      <button data-city="london">London (LON)</button>
+    <div class="controls" id="city-tabs">
+      <button class="active" data-city="nyc">New York City</button>
+      <button data-city="london">London</button>
     </div>
     <table id="temp-table">
       <thead>
-        <tr><th>Year</th><th>Annual Mean (&deg;C)</th><th>Baseline Mean (&deg;C)</th><th>Anomaly (&deg;C)</th></tr>
+        <tr><th>Year</th><th>Mean Temp (&deg;C)</th><th>Baseline (&deg;C)</th><th>Anomaly (&deg;C)</th></tr>
       </thead>
       <tbody><tr><td colspan="4">Loading...</td></tr></tbody>
     </table>
     <div class="prov" id="temp-prov">Loading provenance...</div>
+
+    <h2>3. Renewable Electricity Share Cross-Verification (2018&ndash;2021)</h2>
+    <div class="controls" id="ren-tabs">
+      <button class="active" data-iso="DEU">DEU</button>
+      <button data-iso="USA">USA</button>
+    </div>
+    <table id="ren-table">
+      <thead>
+        <tr><th>Year</th><th>World Bank (%)</th><th>OWID (%)</th><th>Diff (%)</th><th>Status</th></tr>
+      </thead>
+      <tbody><tr><td colspan="5">Loading...</td></tr></tbody>
+    </table>
+    <div class="prov" id="ren-prov">Loading provenance...</div>
   </div>
 
   <script>
-    const BASE = "https://raw.githubusercontent.com/TheMoonlightLabs/open-climate-verify/master/data";
-    const co2Cache = {};
+    const RAW_BASE = "https://raw.githubusercontent.com/TheMoonlightLabs/open-climate-verify/master/data";
+
+    const CO2_FILES = {
+      USA: "co2_USA_2018_2022.json",
+      DEU: "co2_DEU_2018_2022.json",
+      GBR: "co2_GBR_2018_2022.json",
+      JPN: "jpn_co2_2018_2022.json"
+    };
+
+    const TEMP_FILES = {
+      nyc: "nyc_temp_anomaly_2015_2023.json",
+      london: "london_temp_anomaly_2015_2023.json"
+    };
+
+    const REN_FILES = {
+      DEU: "deu_renewables_2018_2022.json",
+      USA: "usa_renewables_2018_2022.json"
+    };
 
     async function loadCO2(iso) {
-      if (!co2Cache[iso]) {
-        const file = iso === "JPN" ? "jpn_co2_2018_2022.json" : `co2_${iso}_2018_2022.json`;
-        const res = await fetch(`${BASE}/${file}`);
-        co2Cache[iso] = await res.json();
-      }
-      const data = co2Cache[iso];
       const tbody = document.querySelector("#co2-table tbody");
-      tbody.innerHTML = data.records.map(r => {
-        const ok = r.within_tolerance;
-        return `<tr>
-          <td>${r.year}</td>
-          <td>${r.source_a_value.toFixed(3)}</td>
-          <td>${r.source_b_value.toFixed(3)}</td>
-          <td>${r.pct_diff.toFixed(2)}%</td>
-          <td><span class="badge ${ok ? 'ok' : 'warn'}">${ok ? 'PASS' : 'DIVERGENCE'}</span></td>
-        </tr>`;
-      }).join("");
-      document.getElementById("co2-prov").innerHTML =
-        `<strong>Provenance (${iso}):</strong> Indicator <code>EN.GHG.CO2.PC.CE.AR5</code> vs OWID CO2 | Max Diff: <strong>${data.max_pct_diff.toFixed(2)}%</strong> | SHA-256: <code>${data.provenance_sha256}</code>`;
+      const prov = document.getElementById("co2-prov");
+      tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+      try {
+        const res = await fetch(`${RAW_BASE}/${CO2_FILES[iso]}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        tbody.innerHTML = data.records.map(r => {
+          const badge = r.diff_pct <= 5.0
+            ? '<span class="badge ok">VERIFIED</span>'
+            : '<span class="badge warn">DIVERGENCE &gt;5%</span>';
+          return `<tr>
+            <td>${r.year}</td>
+            <td>${r.world_bank.toFixed(3)}</td>
+            <td>${r.owid.toFixed(3)}</td>
+            <td>${r.diff_pct.toFixed(2)}%</td>
+            <td>${badge}</td>
+          </tr>`;
+        }).join("");
+        prov.textContent = `SHA-256: ${data.provenance.sha256} | Generated: ${data.provenance.generated_at} | Sources: ${data.provenance.sources.join(", ")}`;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="err-msg">Failed to load CO2 data for ${iso}: ${err.message}</td></tr>`;
+        prov.textContent = "Provenance unavailable.";
+      }
     }
 
-    async function loadTemp(city = "nyc") {
-      const file = city === "london" ? "london_temp_anomaly_2015_2023.json" : "nyc_temp_anomaly_2015_2023.json";
-      const res = await fetch(`${BASE}/${file}`);
-      const data = await res.json();
+    async function loadTemp(city) {
       const tbody = document.querySelector("#temp-table tbody");
-      tbody.innerHTML = data.records.map(r => `<tr>
-        <td>${r.year}</td>
-        <td>${r.annual_mean_c.toFixed(4)}</td>
-        <td>${data.baseline_mean_c.toFixed(4)}</td>
-        <td>${r.anomaly_c >= 0 ? '+' : ''}${r.anomaly_c.toFixed(4)}</td>
-      </tr>`).join("");
-      document.getElementById("temp-prov").innerHTML =
-        `<strong>Provenance (${city.toUpperCase()}):</strong> Open-Meteo Archive API | Baseline (2015&ndash;2019): <strong>${data.baseline_mean_c.toFixed(4)} &deg;C</strong> | SHA-256: <code>${data.provenance_sha256}</code>`;
+      const prov = document.getElementById("temp-prov");
+      tbody.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
+      try {
+        const res = await fetch(`${RAW_BASE}/${TEMP_FILES[city]}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        tbody.innerHTML = data.records.map(r => `<tr>
+          <td>${r.year}</td>
+          <td>${r.mean_temp_c.toFixed(2)}</td>
+          <td>${data.baseline_c.toFixed(2)}</td>
+          <td>${r.anomaly_c >= 0 ? "+" : ""}${r.anomaly_c.toFixed(4)}</td>
+        </tr>`).join("");
+        prov.textContent = `SHA-256: ${data.provenance.sha256} | Generated: ${data.provenance.generated_at} | Source: ${data.provenance.source}`;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" class="err-msg">Failed to load temperature data for ${city}: ${err.message}</td></tr>`;
+        prov.textContent = "Provenance unavailable.";
+      }
+    }
+
+    async function loadRenewables(iso) {
+      const tbody = document.querySelector("#ren-table tbody");
+      const prov = document.getElementById("ren-prov");
+      tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+      try {
+        const res = await fetch(`${RAW_BASE}/${REN_FILES[iso]}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        tbody.innerHTML = data.records.map(r => {
+          const badge = r.diff_pct <= 5.0
+            ? '<span class="badge ok">VERIFIED</span>'
+            : '<span class="badge warn">DIVERGENCE &gt;5%</span>';
+          return `<tr>
+            <td>${r.year}</td>
+            <td>${r.world_bank.toFixed(2)}%</td>
+            <td>${r.owid.toFixed(2)}%</td>
+            <td>${r.diff_pct.toFixed(2)}%</td>
+            <td>${badge}</td>
+          </tr>`;
+        }).join("");
+        prov.textContent = `SHA-256: ${data.provenance.sha256} | Generated: ${data.provenance.generated_at} | Sources: ${data.provenance.sources.join(", ")}`;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="err-msg">Failed to load renewables data for ${iso}: ${err.message}</td></tr>`;
+        prov.textContent = "Provenance unavailable.";
+      }
     }
 
     document.querySelectorAll("#country-tabs button").forEach(btn => {
@@ -121,7 +189,6 @@
       });
     });
 
-    loadCO2("USA");
     document.querySelectorAll("#city-tabs button").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#city-tabs button").forEach(b => b.classList.remove("active"));
@@ -129,7 +196,18 @@
         loadTemp(btn.dataset.city);
       });
     });
+
+    document.querySelectorAll("#ren-tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#ren-tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadRenewables(btn.dataset.iso);
+      });
+    });
+
+    loadCO2("USA");
     loadTemp("nyc");
+    loadRenewables("DEU");
   </script>
 </body>
 </html>
