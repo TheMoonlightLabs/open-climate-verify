@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 
-USER_AGENT = "open-climate-verify/0.1.0 (+https://github.com/TheMoonlightLabs/open-climate-verify)"
+USER_AGENT = "open-climate-verify/0.2.0 (+https://github.com/TheMoonlightLabs/open-climate-verify)"
 
 
 @dataclass
@@ -135,6 +135,38 @@ def fetch_owid_co2_per_capita(
 
     prov = ProvenanceRecord(
         source="owid",
+        url=url,
+        fetched_at=datetime.now(timezone.utc).isoformat(),
+        sha256=sha256_bytes(raw),
+        record_count=len(values),
+    )
+    return values, prov
+
+
+def fetch_owid_renewables_share(
+    country_iso3: str = "DEU",
+    start_year: int = 2018,
+    end_year: int = 2022,
+    timeout: int = 30,
+) -> tuple[dict[int, float], ProvenanceRecord]:
+    """Fetch renewable electricity share (% of electricity) from OWID's public GitHub CSV."""
+    url = "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv"
+    raw = _http_get(url, timeout=timeout)
+    text = raw.decode("utf-8")
+    reader = csv.DictReader(io.StringIO(text))
+
+    values: dict[int, float] = {}
+    for row in reader:
+        if row.get("iso_code") == country_iso3:
+            yr_str = row.get("year")
+            val_str = row.get("renewables_share_elec")
+            if yr_str and val_str:
+                yr = int(yr_str)
+                if start_year <= yr <= end_year:
+                    values[yr] = float(val_str)
+
+    prov = ProvenanceRecord(
+        source="owid_energy",
         url=url,
         fetched_at=datetime.now(timezone.utc).isoformat(),
         sha256=sha256_bytes(raw),
