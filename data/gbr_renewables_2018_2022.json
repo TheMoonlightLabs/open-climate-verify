@@ -1,0 +1,61 @@
+{
+  "metric": "renewables_share_elec_pct",
+  "entity": "GBR",
+  "source_a": "world_bank",
+  "source_b": "owid_energy",
+  "tolerance_pct": 5.0,
+  "overlap_years": 4,
+  "max_rel_diff_pct": 2.4641,
+  "mean_rel_diff_pct": 1.9096,
+  "passed": true,
+  "comparisons": [
+    {
+      "year": 2018,
+      "source_a_value": 33.766124,
+      "source_b_value": 33.0,
+      "abs_diff": 0.766124,
+      "rel_diff_pct": 2.2689,
+      "within_tolerance": true
+    },
+    {
+      "year": 2019,
+      "source_a_value": 37.520525,
+      "source_b_value": 36.596,
+      "abs_diff": 0.924525,
+      "rel_diff_pct": 2.4641,
+      "within_tolerance": true
+    },
+    {
+      "year": 2020,
+      "source_a_value": 43.883676,
+      "source_b_value": 43.065,
+      "abs_diff": 0.818676,
+      "rel_diff_pct": 1.8656,
+      "within_tolerance": true
+    },
+    {
+      "year": 2021,
+      "source_a_value": 40.199976,
+      "source_b_value": 39.782,
+      "abs_diff": 0.417976,
+      "rel_diff_pct": 1.0397,
+      "within_tolerance": true
+    }
+  ],
+  "provenance": [
+    {
+      "source": "world_bank",
+      "url": "https://api.worldbank.org/v2/country/GBR/indicator/EG.ELC.RNEW.ZS?date=2018:2022&format=json&per_page=100",
+      "fetched_at": "2026-12-21T21:25:14.241573+00:00",
+      "sha256": "9ba2152f1cf51ffa5fe12446724165b9ccffa3455e6b35d9d4ac133308d408bc",
+      "record_count": 4
+    },
+    {
+      "source": "owid_energy",
+      "url": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+      "fetched_at": "2026-12-21T21:25:16.983334+00:00",
+      "sha256": "266f2e2baad7975351bc9bb4aa061d22b1da9fe4c47d51d2ac6071e01e171f76",
+      "record_count": 5
+    }
+  ]
+}
