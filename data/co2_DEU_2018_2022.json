@@ -1,0 +1,69 @@
+{
+  "metric": "co2_per_capita",
+  "entity": "DEU",
+  "source_a": "world_bank",
+  "source_b": "owid",
+  "tolerance_pct": 5.0,
+  "overlap_years": 5,
+  "max_rel_diff_pct": 1.3165,
+  "mean_rel_diff_pct": 0.7841,
+  "passed": true,
+  "comparisons": [
+    {
+      "year": 2018,
+      "source_a_value": 9.006578,
+      "source_b_value": 9.095,
+      "abs_diff": 0.088422,
+      "rel_diff_pct": 0.9722,
+      "within_tolerance": true
+    },
+    {
+      "year": 2019,
+      "source_a_value": 8.38218,
+      "source_b_value": 8.494,
+      "abs_diff": 0.11182,
+      "rel_diff_pct": 1.3165,
+      "within_tolerance": true
+    },
+    {
+      "year": 2020,
+      "source_a_value": 7.721033,
+      "source_b_value": 7.733,
+      "abs_diff": 0.011967,
+      "rel_diff_pct": 0.1548,
+      "within_tolerance": true
+    },
+    {
+      "year": 2021,
+      "source_a_value": 8.061281,
+      "source_b_value": 8.124,
+      "abs_diff": 0.062719,
+      "rel_diff_pct": 0.772,
+      "within_tolerance": true
+    },
+    {
+      "year": 2022,
+      "source_a_value": 7.911829,
+      "source_b_value": 7.968,
+      "abs_diff": 0.056171,
+      "rel_diff_pct": 0.705,
+      "within_tolerance": true
+    }
+  ],
+  "provenance": [
+    {
+      "source": "world_bank",
+      "url": "https://api.worldbank.org/v2/country/DEU/indicator/EN.GHG.CO2.PC.CE.AR5?date=2018:2022&format=json&per_page=100",
+      "fetched_at": "2026-12-21T21:04:44.388025+00:00",
+      "sha256": "b3fa9dced303f3f9d02da830deb7fbc5164656ae7583546544eeaf9f736545c5",
+      "record_count": 5
+    },
+    {
+      "source": "owid",
+      "url": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+      "fetched_at": "2026-12-21T21:04:48.299309+00:00",
+      "sha256": "300fb68fe6b0d514ed7f5cf773df77d7e24a495438d84b76e2f39eba1584a0f7",
+      "record_count": 5
+    }
+  ]
+}
