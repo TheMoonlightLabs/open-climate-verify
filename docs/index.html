@@ -85,6 +85,18 @@
       <tbody><tr><td colspan="5">Loading...</td></tr></tbody>
     </table>
     <div class="prov" id="ren-prov">Loading provenance...</div>
+    <h2>4. Energy per Capita Cross-Verification (2018&ndash;2022)</h2>
+    <div class="controls" id="energy-tabs">
+      <button class="active" data-iso="USA">USA</button>
+      <button data-iso="DEU">DEU</button>
+    </div>
+    <table id="energy-table">
+      <thead>
+        <tr><th>Year</th><th>World Bank (kWh/cap)</th><th>OWID (kWh/cap)</th><th>Diff (%)</th><th>Status</th></tr>
+      </thead>
+      <tbody><tr><td colspan="5">Loading...</td></tr></tbody>
+    </table>
+    <div class="prov" id="energy-prov">Loading provenance...</div>
   </div>
 
   <script>
@@ -106,6 +118,11 @@
       DEU: "deu_renewables_2018_2022.json",
       USA: "usa_renewables_2018_2022.json",
       GBR: "gbr_renewables_2018_2022.json"
+    };
+
+    const ENERGY_FILES = {
+      USA: "usa_energy_2018_2022.json",
+      DEU: "deu_energy_2018_2022.json"
     };
 
     async function loadCO2(iso) {
@@ -210,6 +227,36 @@
     loadCO2("USA");
     loadTemp("nyc");
     loadRenewables("DEU");
+    async function loadEnergy(iso) {
+      const tbody = document.querySelector("#energy-table tbody");
+      const prov = document.getElementById("energy-prov");
+      tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+      try {
+        const res = await fetch(`${RAW_BASE}/${ENERGY_FILES[iso]}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        tbody.innerHTML = data.comparisons.map(r => {
+          const badge = r.rel_diff_pct <= 5.0
+            ? '<span class="badge ok">VERIFIED</span>'
+            : '<span class="badge warn">DIVERGENCE &gt;5%</span>';
+          return `<tr><td>${r.year}</td><td>${r.source_a.toFixed(1)}</td><td>${r.source_b.toFixed(1)}</td><td>${r.rel_diff_pct.toFixed(2)}%</td><td>${badge}</td></tr>`;
+        }).join("");
+        prov.textContent = `SHA-256: ${data.provenance.sha256} | Max Diff: ${data.max_rel_diff_pct.toFixed(2)}%`;
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="err-msg">Failed to load energy data for ${iso}: ${err.message}</td></tr>`;
+        prov.textContent = "Provenance unavailable.";
+      }
+    }
+
+    document.querySelectorAll("#energy-tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#energy-tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadEnergy(btn.dataset.iso);
+      });
+    });
+
+    loadEnergy("USA");
   </script>
 </body>
 </html>
