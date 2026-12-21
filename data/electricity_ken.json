@@ -1,0 +1,69 @@
+{
+  "metric": "electricity_access_pct",
+  "entity": "KEN",
+  "source_a": "world_bank",
+  "source_b": "owid",
+  "tolerance_pct": 2.0,
+  "overlap_years": 5,
+  "max_rel_diff_pct": 0.0,
+  "mean_rel_diff_pct": 0.0,
+  "passed": true,
+  "comparisons": [
+    {
+      "year": 2018,
+      "source_a_value": 61.2,
+      "source_b_value": 61.2,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "within_tolerance": true
+    },
+    {
+      "year": 2019,
+      "source_a_value": 69.7,
+      "source_b_value": 69.7,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "within_tolerance": true
+    },
+    {
+      "year": 2020,
+      "source_a_value": 71.5,
+      "source_b_value": 71.5,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "within_tolerance": true
+    },
+    {
+      "year": 2021,
+      "source_a_value": 76.5,
+      "source_b_value": 76.5,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "within_tolerance": true
+    },
+    {
+      "year": 2022,
+      "source_a_value": 76.0,
+      "source_b_value": 76.0,
+      "abs_diff": 0.0,
+      "rel_diff_pct": 0.0,
+      "within_tolerance": true
+    }
+  ],
+  "provenance": [
+    {
+      "source": "world_bank",
+      "url": "https://api.worldbank.org/v2/country/KEN/indicator/EG.ELC.ACCS.ZS?date=2018:2022&format=json&per_page=100",
+      "fetched_at": "2026-12-21T21:52:58.810151+00:00",
+      "sha256": "ef0adc4d3e48069439c9df7330c613cb2b868e3101086f9630647ecdb6ec4ae5",
+      "record_count": 5
+    },
+    {
+      "source": "owid_electricity_access",
+      "url": "https://ourworldindata.org/grapher/share-of-the-population-with-access-to-electricity.csv?v=1&csvType=full&useColumnShortNames=true",
+      "fetched_at": "2026-12-21T21:52:58.915658+00:00",
+      "sha256": "3a3ed5b1c5b43fe0fc6bd3b78ea0688402f75d3de91451bd78d8d9ff47d62fd8",
+      "record_count": 5
+    }
+  ]
+}
