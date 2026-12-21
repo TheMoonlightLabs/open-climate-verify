@@ -229,45 +229,4 @@
 
     document.querySelectorAll("#ren-tabs button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#ren-tabs button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        loadRenewables(btn.dataset.iso);
-      });
-    });
-
-    loadCO2("USA");
-    loadTemp("nyc");
-    loadRenewables("DEU");
-    async function loadEnergy(iso) {
-      const tbody = document.querySelector("#energy-table tbody");
-      const prov = document.getElementById("energy-prov");
-      tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
-      try {
-        const res = await fetch(`${RAW_BASE}/${ENERGY_FILES[iso]}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        tbody.innerHTML = data.comparisons.map(r => {
-          const badge = r.rel_diff_pct <= 5.0
-            ? '<span class="badge ok">VERIFIED</span>'
-            : '<span class="badge warn">DIVERGENCE &gt;5%</span>';
-          return `<tr><td>${r.year}</td><td>${r.source_a.toFixed(1)}</td><td>${r.source_b.toFixed(1)}</td><td>${r.rel_diff_pct.toFixed(2)}%</td><td>${badge}</td></tr>`;
-        }).join("");
-        prov.textContent = `SHA-256: ${data.provenance.sha256} | Max Diff: ${data.max_rel_diff_pct.toFixed(2)}%`;
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" class="err-msg">Failed to load energy data for ${iso}: ${err.message}</td></tr>`;
-        prov.textContent = "Provenance unavailable.";
-      }
-    }
-
-    document.querySelectorAll("#energy-tabs button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#energy-tabs button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        loadEnergy(btn.dataset.iso);
-      });
-    });
-
-    loadEnergy("USA");
-  </script>
-</body>
-</html>
+        document.querySelectorAll("#ren-tabs button").forEach(b => b.classList.remove(
