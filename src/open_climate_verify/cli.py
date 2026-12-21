@@ -9,6 +9,7 @@ import sys
 from .sources import (
     fetch_open_meteo_annual_temp,
     fetch_owid_co2_per_capita,
+    fetch_owid_renewables_share,
     fetch_world_bank_indicator,
 )
 from .verify import compute_temp_anomaly, cross_verify_series
@@ -27,6 +28,16 @@ def main(argv: list[str] | None = None) -> int:
     co2.add_argument("--end-year", type=int, default=2022)
     co2.add_argument("--tolerance-pct", type=float, default=5.0)
     co2.add_argument("--out", help="Optional JSON output file path")
+
+    ren = sub.add_parser(
+        "verify-renewables",
+        help="Cross-verify renewable electricity share (World Bank EG.ELC.RNEW.ZS vs OWID)",
+    )
+    ren.add_argument("--country", default="DEU", help="ISO3 country code (default: DEU)")
+    ren.add_argument("--start-year", type=int, default=2018)
+    ren.add_argument("--end-year", type=int, default=2022)
+    ren.add_argument("--tolerance-pct", type=float, default=5.0)
+    ren.add_argument("--out", help="Optional JSON output file path")
 
     temp = sub.add_parser("fetch-temp", help="Fetch annual mean temperature from Open-Meteo")
     temp.add_argument("--lat", type=float, default=40.7128)
@@ -65,6 +76,36 @@ def main(argv: list[str] | None = None) -> int:
             source_a_name="world_bank",
             source_b_name="owid",
             metric="co2_per_capita",
+            entity=args.country,
+            tolerance_pct=args.tolerance_pct,
+            provenance=[wb_prov, owid_prov],
+        )
+        output = json.dumps(report.to_dict(), indent=2)
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as f:
+                f.write(output + "\n")
+        else:
+            print(output)
+        return 0 if report.passed else 2
+
+    if args.command == "verify-renewables":
+        wb_vals, wb_prov = fetch_world_bank_indicator(
+            country_iso3=args.country,
+            indicator="EG.ELC.RNEW.ZS",
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        owid_vals, owid_prov = fetch_owid_renewables_share(
+            country_iso3=args.country,
+            start_year=args.start_year,
+            end_year=args.end_year,
+        )
+        report = cross_verify_series(
+            wb_vals,
+            owid_vals,
+            source_a_name="world_bank",
+            source_b_name="owid_energy",
+            metric="renewables_share_elec_pct",
             entity=args.country,
             tolerance_pct=args.tolerance_pct,
             provenance=[wb_prov, owid_prov],
