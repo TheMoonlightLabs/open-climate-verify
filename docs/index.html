@@ -38,7 +38,7 @@
     </header>
 
     <div class="grid" id="summary-cards">
-      <div class="card"><h3>CO2 Countries Verified</h3><div class="val">USA, DEU, GBR</div></div>
+      <div class="card"><h3>CO2 Countries Verified</h3><div class="val">USA, DEU, GBR, JPN</div></div>
       <div class="card"><h3>Sources Cross-Checked</h3><div class="val">World Bank vs OWID</div></div>
       <div class="card"><h3>NYC Max Anomaly (2023)</h3><div class="val" id="nyc-max">+0.6762 &deg;C</div></div>
     </div>
@@ -48,6 +48,7 @@
       <button class="active" data-iso="USA">USA</button>
       <button data-iso="DEU">DEU</button>
       <button data-iso="GBR">GBR</button>
+      <button data-iso="JPN">JPN</button>
     </div>
     <table id="co2-table">
       <thead>
@@ -57,7 +58,11 @@
     </table>
     <div class="prov" id="co2-prov">Loading provenance...</div>
 
-    <h2>2. Open-Meteo Temperature Anomaly (NYC, 2015&ndash;2023)</h2>
+    <h2>2. Open-Meteo Temperature Anomaly (2015&ndash;2023)</h2>
+    <div class="tabs" id="city-tabs">
+      <button class="active" data-city="nyc">New York (NYC)</button>
+      <button data-city="london">London (LON)</button>
+    </div>
     <table id="temp-table">
       <thead>
         <tr><th>Year</th><th>Annual Mean (&deg;C)</th><th>Baseline Mean (&deg;C)</th><th>Anomaly (&deg;C)</th></tr>
@@ -73,7 +78,8 @@
 
     async function loadCO2(iso) {
       if (!co2Cache[iso]) {
-        const res = await fetch(`${BASE}/co2_${iso}_2018_2022.json`);
+        const file = iso === "JPN" ? "jpn_co2_2018_2022.json" : `co2_${iso}_2018_2022.json`;
+        const res = await fetch(`${BASE}/${file}`);
         co2Cache[iso] = await res.json();
       }
       const data = co2Cache[iso];
@@ -92,19 +98,19 @@
         `<strong>Provenance (${iso}):</strong> Indicator <code>EN.GHG.CO2.PC.CE.AR5</code> vs OWID CO2 | Max Diff: <strong>${data.max_pct_diff.toFixed(2)}%</strong> | SHA-256: <code>${data.provenance_sha256}</code>`;
     }
 
-    async function loadTemp() {
-      const res = await fetch(`${BASE}/nyc_temp_anomaly_2015_2023.json`);
-      const data = res.json();
-      const d = await data;
+    async function loadTemp(city = "nyc") {
+      const file = city === "london" ? "london_temp_anomaly_2015_2023.json" : "nyc_temp_anomaly_2015_2023.json";
+      const res = await fetch(`${BASE}/${file}`);
+      const data = await res.json();
       const tbody = document.querySelector("#temp-table tbody");
-      tbody.innerHTML = d.records.map(r => `<tr>
+      tbody.innerHTML = data.records.map(r => `<tr>
         <td>${r.year}</td>
         <td>${r.annual_mean_c.toFixed(4)}</td>
-        <td>${d.baseline_mean_c.toFixed(4)}</td>
+        <td>${data.baseline_mean_c.toFixed(4)}</td>
         <td>${r.anomaly_c >= 0 ? '+' : ''}${r.anomaly_c.toFixed(4)}</td>
       </tr>`).join("");
       document.getElementById("temp-prov").innerHTML =
-        `<strong>Provenance (NYC 40.71, -74.01):</strong> Open-Meteo Archive API | Baseline (2015&ndash;2019): <strong>${d.baseline_mean_c.toFixed(4)} &deg;C</strong> | SHA-256: <code>${d.provenance_sha256}</code>`;
+        `<strong>Provenance (${city.toUpperCase()}):</strong> Open-Meteo Archive API | Baseline (2015&ndash;2019): <strong>${data.baseline_mean_c.toFixed(4)} &deg;C</strong> | SHA-256: <code>${data.provenance_sha256}</code>`;
     }
 
     document.querySelectorAll("#country-tabs button").forEach(btn => {
@@ -116,7 +122,14 @@
     });
 
     loadCO2("USA");
-    loadTemp();
+    document.querySelectorAll("#city-tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#city-tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadTemp(btn.dataset.city);
+      });
+    });
+    loadTemp("nyc");
   </script>
 </body>
 </html>
